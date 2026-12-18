@@ -4,16 +4,20 @@ import { accountApi, type Account } from '@/lib/account-client';
 import { setStorageAccount } from '@/lib/storage';
 import LifeLoop from '@/app/lifeloop';
 
+const isStaticDemo = process.env.NEXT_PUBLIC_STATIC_DEMO === 'true';
+
 export default function AccountGate() {
   const [user,setUser]=useState<Account|null>(null);
-  const [demo,setDemo]=useState(false);
-  const [loading,setLoading]=useState(true);
+  const [demo,setDemo]=useState(isStaticDemo);
+  const [loading,setLoading]=useState(!isStaticDemo);
   const [register,setRegister]=useState(false);
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
-  useEffect(()=>{ accountApi('session').then(data=>{setStorageAccount(data.user?.id || null);setUser(data.user);}).catch(err=>setError(err.message)).finally(()=>setLoading(false)); },[]);
+  useEffect(()=>{ if(isStaticDemo)return; accountApi('session').then(data=>{setStorageAccount(data.user?.id || null);setUser(data.user);}).catch(err=>setError(err.message)).finally(()=>setLoading(false)); },[]);
   async function submit(event:React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();setBusy(true);setError('');
+    event.preventDefault();
+    if(isStaticDemo){setError('Accounts are disabled in the static GitHub Pages demo. Click "Explore demo" to continue.');return;}
+    setBusy(true);setError('');
     const fields=new FormData(event.currentTarget);
     try { const data=await accountApi(register?'signup':'login',{email:fields.get('email'),password:fields.get('password'),name:fields.get('name'),phone:fields.get('phone'),consent:fields.get('consent')==='on'});setStorageAccount(data.user.id);setUser(data.user); }
     catch(err){setError(err instanceof Error?err.message:'Unable to sign in.');}finally{setBusy(false);}
